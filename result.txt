@@ -1,0 +1,6 @@
+automate irrigation system
+to pump water to plants
+measure the soil moisture (through sensor)
+water pumps is true to pump only when moisture is dry
+false do not pump water when moisture is soft or there is enough water in soil
+
