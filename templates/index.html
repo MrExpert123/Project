@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Soil Monitor</title>
+    <style>
+      /* Full-page vegetation background (place image at /static/vegetation.jpg) */
+      html,body {height:100%; margin:0}
+      body {
+        font-family: Arial, sans-serif;
+        background: url('/static/vegetation.jpg') center center / cover no-repeat fixed;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding: 20px;
+        background: rgb(244, 247, 247);
+      }
+
+      /* translucent panel to improve readability */
+      .panel {
+        background: rgba(236, 213, 97, 0.88);
+        padding: 28px 32px;
+        border-radius: 10px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+        max-width: 720px;
+        width: 100%;
+        text-align: center;
+      }
+
+      .status {margin: 10px 0;}
+      .button {padding: 10px 16px; margin-right: 8px}
+      .pump-on {background: #c8e6c9}
+      .pump-off {background: #ffcdd2}
+      /* Soil status colors */
+      .soil-wet { color: #0b5fff; font-weight: 600; } /* blue for Wet */
+      .soil-dry { color: #d32f2f; font-weight: 600; } /* red for Dry */
+      .soil-unknown { color: #616161; font-weight: 600; } /* neutral grey */
+      /* Optional: style buttons for pump controls */
+      #pumpOn.button { background: #0b5fff; color: white; border: none; }
+      #pumpOff.button { background: #d32f2f; color: white; border: none; }
+      #pumpOn.button:hover, #pumpOff.button:hover { opacity: 0.9; cursor: pointer }
+
+      /* Logo area */
+      .logo-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; margin-bottom: 12px }
+      .logo-wrap img { height:64px; width:auto; display:block }
+      .logo-caption { font-weight:700; color:#2e7d32; letter-spacing:1px }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <div class="logo-wrap">
+       
+        <div class="logo-caption">#GROUP 2</div>
+      </div>
+      <h1>Soil Moisture Monitor</h1>
+      <div class="status">
+      <strong>Soil:</strong> <span id="soil">—</span>
+    </div>
+    <div class="status">
+      <strong>Pump:</strong> <span id="pump">—</span>
+    </div>
+    <div style="margin-top:16px">
+      <button id="pumpOn" class="button">Turn pump ON</button>
+      <button id="pumpOff" class="button">Turn pump OFF</button>
+    </div>
+
+  <script>
+      async function fetchStatus(){
+        const soilEl = document.getElementById('soil');
+        try{
+          const res = await fetch('/status');
+          const js = await res.json();
+          // Update text
+          if(js.wet === null || js.wet === undefined){
+            soilEl.textContent = 'Unknown';
+            soilEl.className = 'soil-unknown';
+          } else if(js.wet){
+            soilEl.textContent = 'Wet';
+            soilEl.className = 'soil-wet';
+          } else {
+            soilEl.textContent = 'Dry';
+            soilEl.className = 'soil-dry';
+          }
+
+          const pumpEl = document.getElementById('pump');
+          pumpEl.textContent = js.pump_on === null ? 'Unknown' : (js.pump_on ? 'ON' : 'OFF');
+        }catch(e){
+          soilEl.textContent = 'Error';
+          soilEl.className = 'soil-unknown';
+          document.getElementById('pump').textContent = 'Error';
+        }
+      }
+
+      async function setPump(action){
+        await fetch('/pump', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action})});
+        await fetchStatus();
+      }
+
+      document.getElementById('pumpOn').addEventListener('click', ()=> setPump('on'));
+      document.getElementById('pumpOff').addEventListener('click', ()=> setPump('off'));
+
+      fetchStatus();
+      setInterval(fetchStatus, 2000);
+    </script>
+  </body>
+</html>
